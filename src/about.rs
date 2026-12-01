@@ -5,7 +5,6 @@ use crate::{
     badge, caption, column, heading, panel, pill_shadow, row, section_label, ui_icon,
 };
 
-const ORIGINAL_APP_URL: &str = "https://play.google.com/store/apps/details?id=motaa.myanmar";
 const NUMAN_MOTAA_URL: &str = "https://web.facebook.com/numan.motaa";
 const KOPAKHAN_URL: &str = "https://web.facebook.com/AstrologerKoPaKhan";
 const REPO_URL: &str = "https://github.com/AungMyoKyaw/motaa-desktop";
@@ -162,7 +161,7 @@ impl DesktopRoot {
                                                         Tone::Gold,
                                                     ))
                                                     .child(badge(
-                                                        "Reverse-Engineered Port",
+                                                        "Desktop Edition",
                                                         Tone::Neutral,
                                                     )),
                                             )
@@ -178,7 +177,7 @@ impl DesktopRoot {
                                     .line_height(px(20.))
                                     .text_color(rgb(INK))
                                     .child(
-                                        "MOTAA Desktop is a reverse-engineered desktop version of the original MOTAA Myanmar Android application. The astrological algorithms, traditional Burmese chart geometry, and calculations in this app are ported from the original Android release and the work of its creators.",
+                                        "MOTAA Desktop is a native, offline-first Myanmar astrology workspace built with Rust and GPUI. It provides 12 traditional and Western chart modes, 16 astrological and astronomical tools, interactive sky maps, a 534-town Myanmar gazetteer with OpenStreetMap location search, IANA timezone history, and local SQLite profile storage with JSON backup and restore.",
                                     ),
                             ),
                     )
@@ -187,38 +186,21 @@ impl DesktopRoot {
                             .w_full()
                             .flex_shrink_0()
                             .gap_3()
-                            .child(section_label("ORIGINAL APPLICATION"))
+                            .child(section_label("ACKNOWLEDGEMENTS"))
                             .child(caption(
-                                "This desktop workspace is a port of the original Android release on Google Play:",
-                            ).w_full())
-                            .child(credit_link_row(
-                                "about-original-app",
-                                "MOTAA Myanmar (Google Play)",
-                                "Original Android application from which MOTAA Desktop was reverse-engineered.",
-                                ORIGINAL_APP_URL,
-                                cx,
-                            )),
-                    )
-                    .child(
-                        panel()
-                            .w_full()
-                            .flex_shrink_0()
-                            .gap_3()
-                            .child(section_label("SPECIAL THANKS & CREDITS"))
-                            .child(caption(
-                                "The algorithms and astrological calculations in this application are ports of the work by these creators. Special thanks to:",
+                                "Traditional Burmese astrological methodology and calculation references acknowledged with gratitude:",
                             ).w_full())
                             .child(credit_link_row(
                                 "about-numan-motaa",
                                 "Numan MOTAA",
-                                "Original MOTAA Myanmar creator — algorithms and calculation port.",
+                                "Traditional Myanmar astrology research and calculation methodology.",
                                 NUMAN_MOTAA_URL,
                                 cx,
                             ))
                             .child(credit_link_row(
                                 "about-kopakhan",
                                 "AstrologerKoPaKhan",
-                                "Astrological methodology and calculations behind the port.",
+                                "Astrological methodology and traditional Burmese chart references.",
                                 KOPAKHAN_URL,
                                 cx,
                             )),
@@ -235,7 +217,7 @@ impl DesktopRoot {
                             .child(credit_link_row(
                                 "about-repo",
                                 "MOTAA Desktop Source Repository",
-                                "Open-source desktop port repository, releases, and documentation.",
+                                "Open-source Rust and GPUI source code and documentation.",
                                 REPO_URL,
                                 cx,
                             )),

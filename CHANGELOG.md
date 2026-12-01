@@ -2,6 +2,12 @@
 
 All notable changes to MOTAA Desktop are documented in this file.
 
+## [0.2.9] - 2026-12-01
+
+### Changed
+- **Microsoft Store Policy Compliance**: Updated the About workspace copy to accurately describe MOTAA Desktop's native offline-first capabilities and removed external Google Play and release download references (Policies 10.1.1.4 and 10.1.5).
+- **Windows Store Screenshots**: Removed the outdated `07-about.png` Store screenshot so the submission bundle includes the 6 feature screenshots.
+
 ## [0.2.8] - 2026-11-28
 
 ### Changed

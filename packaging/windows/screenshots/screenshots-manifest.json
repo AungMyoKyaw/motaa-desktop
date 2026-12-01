@@ -1,6 +1,6 @@
 {
   "platform": "windows-x64",
-  "count": 7,
+  "count": 6,
   "screenshots": [
     {
       "file": "01-rasi-chart.png",
@@ -43,13 +43,6 @@
       "height": 1800,
       "bytes": 371228,
       "sha256": "dac7b40315d6c6db66da0eb92037ec4eebe407b8d13c68c91ed9ff306f4c240a"
-    },
-    {
-      "file": "07-about.png",
-      "width": 2880,
-      "height": 1800,
-      "bytes": 394418,
-      "sha256": "aa50135417c7f6864cda224552826e905fa0b32c4d96e2c7e3d6024dc6cf4422"
     }
   ]
 }
