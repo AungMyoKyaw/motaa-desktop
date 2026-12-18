@@ -181,14 +181,12 @@ impl DateTimePicker {
         }
     }
 
-    pub fn set_datetime(
+    fn apply_datetime_texts(
         &mut self,
         dt: DateTime,
         window: &mut gpui::Window,
         cx: &mut Context<DesktopRoot>,
     ) {
-        self.view_year = i32::from(dt.year());
-        self.view_month = u32::from(dt.month() as u8);
         self.parts_error = None;
         let formatted = format_time(dt);
         let (date_text, time_text) = Self::format_date_time(dt);
@@ -201,6 +199,17 @@ impl DateTimePicker {
                 .update(cx, |input, cx| input.set_value(formatted, window, cx));
         }
         self.sync_date_time_inputs(&date_text, &time_text, window, cx);
+    }
+
+    pub fn set_datetime(
+        &mut self,
+        dt: DateTime,
+        window: &mut gpui::Window,
+        cx: &mut Context<DesktopRoot>,
+    ) {
+        self.view_year = i32::from(dt.year());
+        self.view_month = u32::from(dt.month() as u8);
+        self.apply_datetime_texts(dt, window, cx);
     }
 
     pub fn sync_from_inputs(
@@ -234,17 +243,7 @@ impl DateTimePicker {
                         if let Ok(t) = jiff::civil::Time::new(h, m, s, 0) {
                             let dt = DateTime::from_parts(cur.date(), t);
                             self.modal_time_error = None;
-                            self.parts_error = None;
-                            let formatted = format_time(dt);
-                            let (date_text, time_text) = Self::format_date_time(dt);
-                            self.last_datetime_text = formatted.clone();
-                            self.last_date_text = date_text.clone();
-                            self.last_time_text = time_text.clone();
-                            if self.datetime.read(cx).value() != formatted {
-                                self.datetime
-                                    .update(cx, |input, cx| input.set_value(formatted, window, cx));
-                            }
-                            self.sync_date_time_inputs(&date_text, &time_text, window, cx);
+                            self.apply_datetime_texts(dt, window, cx);
                             return Some(dt);
                         }
                     }

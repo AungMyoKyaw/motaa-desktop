@@ -20,6 +20,103 @@ pub fn original_d0(code: u8, angle: f64) -> Result<i32, String> {
 fn java_round(n: f64) -> i32 {
     (n + 0.5).floor() as i32
 }
+#[derive(Clone, Copy)]
+enum U0Band {
+    AscHalf(f64, i32),
+    AscOne(f64, i32),
+    AscDouble(f64),
+    DescHalf(f64, i32),
+    DescOne(f64),
+    DescDouble(f64),
+    From60Half(f64),
+    From60One(f64),
+    From60Double(f64),
+    Const60,
+    From270Raw,
+    Three60To90,
+    Seven240To270,
+    Tail240To270,
+}
+
+impl U0Band {
+    fn eval(self, d: f64) -> i32 {
+        match self {
+            Self::AscHalf(base, offset) => java_round((d - base) / 2.0) + offset,
+            Self::AscOne(base, offset) => java_round(d - base) + offset,
+            Self::AscDouble(base) => java_round((d - base) * 2.0),
+            Self::DescHalf(top, offset) => java_round((top - d) / 2.0) + offset,
+            Self::DescOne(top) => java_round(top - d),
+            Self::DescDouble(top) => java_round((top - d) * 2.0),
+            Self::From60Half(base) => 60 - java_round((d - base) / 2.0),
+            Self::From60One(base) => 60 - java_round(d - base),
+            Self::From60Double(base) => 60 - java_round((d - base) * 2.0),
+            Self::Const60 => 60,
+            Self::From270Raw => 270 - java_round(d),
+            Self::Three60To90 => {
+                let x = d - 60.0;
+                java_round(x / 2.0 + x + 15.0)
+            }
+            Self::Seven240To270 => java_round((d - 240.0) + 30.0),
+            Self::Tail240To270 => java_round((30.0 - (d - 240.0)) * 1.5) + 15,
+        }
+    }
+}
+
+const U0_BANDS_1246: [U0Band; 9] = [
+    U0Band::AscHalf(30.0, 0),
+    U0Band::AscOne(60.0, 15),
+    U0Band::DescHalf(120.0, 30),
+    U0Band::DescOne(150.0),
+    U0Band::AscDouble(150.0),
+    U0Band::DescHalf(300.0, 0),
+    U0Band::DescHalf(300.0, 0),
+    U0Band::DescHalf(300.0, 0),
+    U0Band::DescHalf(300.0, 0),
+];
+
+const U0_BANDS_3: [U0Band; 9] = [
+    U0Band::AscHalf(30.0, 0),
+    U0Band::Three60To90,
+    U0Band::From60One(90.0),
+    U0Band::DescOne(150.0),
+    U0Band::AscDouble(150.0),
+    U0Band::Const60,
+    U0Band::From270Raw,
+    U0Band::DescHalf(300.0, 0),
+    U0Band::DescHalf(300.0, 0),
+];
+
+const U0_BANDS_7: [U0Band; 9] = [
+    U0Band::AscDouble(30.0),
+    U0Band::From60Half(60.0),
+    U0Band::DescHalf(120.0, 30),
+    U0Band::DescOne(150.0),
+    U0Band::AscDouble(150.0),
+    U0Band::DescHalf(300.0, 0),
+    U0Band::DescHalf(300.0, 0),
+    U0Band::Seven240To270,
+    U0Band::DescDouble(300.0),
+];
+
+const U0_BANDS_589: [U0Band; 9] = [
+    U0Band::AscHalf(30.0, 0),
+    U0Band::AscOne(60.0, 15),
+    U0Band::AscHalf(90.0, 45),
+    U0Band::From60Double(120.0),
+    U0Band::AscDouble(150.0),
+    U0Band::DescHalf(300.0, 0),
+    U0Band::AscHalf(210.0, 45),
+    U0Band::Tail240To270,
+    U0Band::DescHalf(300.0, 0),
+];
+
+fn u0_band_index(d: f64) -> Option<usize> {
+    const BOUNDS: [f64; 10] = [
+        30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0,
+    ];
+    (0..9).find(|&i| (BOUNDS[i]..BOUNDS[i + 1]).contains(&d))
+}
+
 pub fn original_u0(positions: &[f64; 10], source: usize, target: usize) -> Result<i32, String> {
     if source >= 10 || target >= 10 {
         return Err("U0 index outside 0..9".into());
@@ -31,138 +128,14 @@ pub fn original_u0(positions: &[f64; 10], source: usize, target: usize) -> Resul
     if d < 0.0 {
         d += 360.0;
     }
-    let mut score = 0;
-    if [1, 2, 4, 6].contains(&source) {
-        if (30.0..60.0).contains(&d) {
-            d -= 30.0;
-            score = java_round(d / 2.0);
-        }
-        if (60.0..90.0).contains(&d) {
-            d -= 60.0;
-            score = java_round(d) + 15;
-        }
-        if (90.0..120.0).contains(&d) {
-            d = 120.0 - d;
-            score = java_round(d / 2.0) + 30;
-        }
-        if (120.0..150.0).contains(&d) {
-            d = 150.0 - d;
-            score = java_round(d);
-        }
-        if (150.0..180.0).contains(&d) {
-            d -= 150.0;
-            score = java_round(d * 2.0);
-        }
-        if (180.0..300.0).contains(&d) {
-            d = 300.0 - d;
-            score = java_round(d / 2.0);
-        }
-    }
-    if source == 3 {
-        if (30.0..60.0).contains(&d) {
-            d -= 30.0;
-            score = java_round(d / 2.0);
-        }
-        if (60.0..90.0).contains(&d) {
-            d -= 60.0;
-            score = java_round(d / 2.0 + d + 15.0);
-        }
-        if (90.0..120.0).contains(&d) {
-            d -= 90.0;
-            score = 60 - java_round(d);
-        }
-        if (120.0..150.0).contains(&d) {
-            d = 150.0 - d;
-            score = java_round(d);
-        }
-        if (150.0..180.0).contains(&d) {
-            d -= 150.0;
-            score = java_round(d * 2.0);
-        }
-        if (180.0..210.0).contains(&d) {
-            score = 60;
-        }
-        if (210.0..240.0).contains(&d) {
-            score = 270 - java_round(d);
-        }
-        if (240.0..300.0).contains(&d) {
-            d = 300.0 - d;
-            score = java_round(d / 2.0);
-        }
-    }
-    if source == 7 {
-        if (30.0..60.0).contains(&d) {
-            d -= 30.0;
-            score = java_round(d * 2.0);
-        }
-        if (60.0..90.0).contains(&d) {
-            d -= 60.0;
-            score = 60 - java_round(d / 2.0);
-        }
-        if (90.0..120.0).contains(&d) {
-            d = 120.0 - d;
-            score = java_round(d / 2.0) + 30;
-        }
-        if (120.0..150.0).contains(&d) {
-            d = 150.0 - d;
-            score = java_round(d);
-        }
-        if (150.0..180.0).contains(&d) {
-            d -= 150.0;
-            score = java_round(d * 2.0);
-        }
-        if (180.0..240.0).contains(&d) {
-            d = 300.0 - d;
-            score = java_round(d / 2.0);
-        }
-        if (240.0..270.0).contains(&d) {
-            d -= 240.0;
-            score = java_round(d + 30.0);
-        }
-        if (270.0..300.0).contains(&d) {
-            d = 300.0 - d;
-            score = java_round(d * 2.0);
-        }
-    }
-    if ![5, 8, 9].contains(&source) {
-        return Ok(score);
-    }
-    if (30.0..60.0).contains(&d) {
-        d -= 30.0;
-        score = java_round(d / 2.0);
-    }
-    if (60.0..90.0).contains(&d) {
-        d -= 60.0;
-        score = java_round(d) + 15;
-    }
-    if (90.0..120.0).contains(&d) {
-        d -= 90.0;
-        score = java_round(d / 2.0) + 45;
-    }
-    if (120.0..150.0).contains(&d) {
-        d -= 120.0;
-        score = 60 - java_round(d * 2.0);
-    }
-    if (150.0..180.0).contains(&d) {
-        d -= 150.0;
-        score = java_round(d * 2.0);
-    }
-    if (180.0..210.0).contains(&d) {
-        d = 300.0 - d;
-        score = java_round(d / 2.0);
-    }
-    if (210.0..240.0).contains(&d) {
-        d -= 210.0;
-        score = java_round(d / 2.0) + 45;
-    }
-    if (240.0..270.0).contains(&d) {
-        d -= 240.0;
-        score = java_round((30.0 - d) * 1.5) + 15;
-    }
-    if (270.0..300.0).contains(&d) {
-        return Ok(java_round((300.0 - d) / 2.0));
-    }
-    Ok(score)
+    let bands = match source {
+        1 | 2 | 4 | 6 => &U0_BANDS_1246,
+        3 => &U0_BANDS_3,
+        7 => &U0_BANDS_7,
+        5 | 8 | 9 => &U0_BANDS_589,
+        _ => return Ok(0),
+    };
+    Ok(u0_band_index(d).map_or(0, |idx| bands[idx].eval(d)))
 }
 pub fn original_s0(angle: f64, b: &[f64; 13]) -> Result<u8, String> {
     if !angle.is_finite() || b.iter().any(|n| !n.is_finite()) {

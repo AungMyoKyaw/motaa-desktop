@@ -4,7 +4,7 @@
 
 MOTAA Desktop stores birth profiles, calculation preferences, and revision history locally in SQLite (`~/Library/Application Support/MOTAA Desktop GPUI/profiles.sqlite3` on macOS, `$XDG_DATA_HOME/motaa-desktop` on Linux, `%LOCALAPPDATA%\MOTAA Desktop` on Windows).
 
-All chart calculations, ephemeris lookups, timezone resolution (`tzf-rs` + `chrono-tz`), and the 534-town Myanmar directory run **offline** by default.
+All chart calculations, ephemeris lookups, timezone resolution (`tzf-rs` + `jiff`), and the 534-town Myanmar directory run **offline** by default.
 
 Optional network requests occur **only** when you explicitly use:
 1. **Search OpenStreetMap**: queries `nominatim.openstreetmap.org` with your search text.

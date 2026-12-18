@@ -9,7 +9,7 @@ MOTAA Desktop is an offline-first desktop application for Myanmar astrology calc
 - **No Accounts or Cloud Sync:** MOTAA Desktop does not require an account and does not upload your saved profiles or charts to any developer server.
 
 ## Calculations & Offline Features
-- Ephemeris calculations, Myanmar calendar conversions, the 534-town Myanmar directory, and coordinate-to-timezone resolution (`tzf-rs` and `chrono-tz`) execute entirely locally on your device.
+- Ephemeris calculations, Myanmar calendar conversions, the 534-town Myanmar directory, and coordinate-to-timezone resolution (`tzf-rs` and `jiff`) execute entirely locally on your device.
 
 ## Optional Network Requests
 Network requests are made **only** when you explicitly invoke the following optional location tools inside the Profile or Reference Location editor:
