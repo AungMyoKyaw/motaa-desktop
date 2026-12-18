@@ -66,6 +66,7 @@ impl DesktopRoot {
                                         );
                                     },
                                 )
+                                .aria_label(format!("Expand {title} comparison chart"))
                                 .child(
                                     super::ChartScene {
                                         labels: positions
@@ -88,6 +89,7 @@ impl DesktopRoot {
             crate::action_control("comparison-combined-chart", cx, |root, cx| {
                 root.open_chart_lightbox(crate::LightboxTarget::ComparisonCombined, cx);
             })
+            .aria_label("Expand combined natal and transit chart")
             .w(px(side))
             .child(nested_chart(&natal, &transit, palette_color, side))
             .into_any_element()

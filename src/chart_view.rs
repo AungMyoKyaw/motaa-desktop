@@ -988,6 +988,7 @@ impl DesktopRoot {
                     Some(prefix) => format!("{prefix}×{code}"),
                     None => code.to_owned(),
                 };
+                let period_aria = format!("Select {} {label}", period.name());
                 row()
                     .id(index)
                     .min_w(px(0.))
@@ -1006,6 +1007,7 @@ impl DesktopRoot {
                                 }
                             }
                         })
+                        .aria_label(period_aria)
                         .flex_1()
                         .min_w(px(0.))
                         .justify_between()
@@ -1030,6 +1032,7 @@ impl DesktopRoot {
                                 action_control_in("period-start", cx, move |view, window, cx| {
                                     view.set_time(start, true, window, cx)
                                 })
+                                .aria_label("Jump to period start")
                                 .text_size(px(11.))
                                 .px_1()
                                 .h(px(32.))
@@ -1039,6 +1042,7 @@ impl DesktopRoot {
                                 action_control_in("period-end", cx, move |view, window, cx| {
                                     view.set_time(end, true, window, cx)
                                 })
+                                .aria_label("Jump to period end")
                                 .text_size(px(11.))
                                 .px_1()
                                 .h(px(32.))
@@ -1219,9 +1223,11 @@ impl DesktopRoot {
                     } else {
                         scene.render(chart_side)
                     };
+                    let subchart_title = scene.title;
                     action_control(("tricakka-subchart", index), cx, move |root, cx| {
                         root.open_chart_lightbox(LightboxTarget::TricakkaSubchart(index), cx);
                     })
+                    .aria_label(format!("Expand {subchart_title} chart"))
                     .w(px(chart_side))
                     .child(rendered)
                 }))
@@ -1748,6 +1754,7 @@ impl DesktopRoot {
             let inset = action_control("rasi-aspect-inset", cx, |root, cx| {
                 root.open_chart_lightbox(LightboxTarget::RasiInset, cx);
             })
+            .aria_label("Expand Rasi inset chart")
             .w(px(218.))
             .child(
                 chart::ChartScene {

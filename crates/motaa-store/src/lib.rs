@@ -182,8 +182,12 @@ pub fn save(
         })();
         match update_result {
             Ok(updated_id) => {
-                db.execute_batch("RELEASE SAVEPOINT motaa_save;")
-                    .map_err(|e| e.to_string())?;
+                if let Err(error) = db.execute_batch("RELEASE SAVEPOINT motaa_save;") {
+                    let _ = db.execute_batch(
+                        "ROLLBACK TO SAVEPOINT motaa_save; RELEASE SAVEPOINT motaa_save;",
+                    );
+                    return Err(error.to_string());
+                }
                 updated_id
             }
             Err(error) => {
@@ -403,7 +407,14 @@ pub fn restore_from(db: &mut Connection, source_path: &Path) -> Result<(), Strin
         .run_to_completion(100, std::time::Duration::from_millis(30), None)
         .map_err(|e| e.to_string())?;
     drop(backup);
-    migrate(db)?;
+    let prev_trusted: i64 = db
+        .query_row("PRAGMA trusted_schema", [], |r| r.get(0))
+        .map_err(|e| e.to_string())?;
+    db.pragma_update(None, "trusted_schema", false)
+        .map_err(|e| e.to_string())?;
+    let migrate_res = migrate(db);
+    let _ = db.pragma_update(None, "trusted_schema", prev_trusted != 0);
+    migrate_res?;
     Ok(())
 }
 #[cfg(test)]

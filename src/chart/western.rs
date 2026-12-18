@@ -105,6 +105,7 @@ pub(crate) fn render(
             crate::action_control("western-rasi-inset", cx, |root, cx| {
                 root.open_chart_lightbox(crate::LightboxTarget::RasiInset, cx);
             })
+            .aria_label("Expand Rasi inset chart")
             .w(px(240.))
             .child(chart.render(240.)),
         )

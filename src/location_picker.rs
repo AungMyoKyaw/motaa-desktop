@@ -474,7 +474,9 @@ fn map_ctrl_button(
     cx: &mut Context<DesktopRoot>,
     action: impl Fn(&mut DesktopRoot, &mut Context<DesktopRoot>) + 'static,
 ) -> gpui::Stateful<Div> {
+    let label = label.into();
     action_control(id, cx, action)
+        .aria_label(label.clone())
         .px_2()
         .h(px(28.))
         .rounded(px(RADIUS_FIELD))
@@ -484,7 +486,7 @@ fn map_ctrl_button(
         .text_size(px(12.))
         .text_color(rgb(INK))
         .hover(|s| s.bg(rgb(SOFT)))
-        .child(label.into())
+        .child(label)
 }
 
 struct DraftHandles<'a> {
@@ -584,6 +586,7 @@ impl DesktopRoot {
                     action_control_in((prefix, 101usize), cx, move |view, window, cx| {
                         view.toggle_map_picker(reference, window, cx);
                     })
+                    .aria_label("Search & pick on map")
                     .px_3()
                     .h(px(34.))
                     .rounded(px(RADIUS_CONTROL))
@@ -603,6 +606,7 @@ impl DesktopRoot {
                     action_control_in((prefix, 102usize), cx, move |view, window, cx| {
                         view.toggle_town_picker(reference, window, cx);
                     })
+                    .aria_label("Myanmar town directory")
                     .px_3()
                     .h(px(34.))
                     .rounded(px(RADIUS_CONTROL))
@@ -642,6 +646,7 @@ impl DesktopRoot {
                                         h.location.tz_open = !h.location.tz_open;
                                     }
                                 })
+                                .aria_label("Choose timezone")
                                 .px_3()
                                 .h(px(38.))
                                 .rounded(px(RADIUS_CONTROL))
@@ -661,6 +666,7 @@ impl DesktopRoot {
                                         view.autodetect_timezone(reference, window, cx);
                                     },
                                 )
+                                .aria_label("Auto-detect timezone")
                                 .px_3()
                                 .h(px(38.))
                                 .rounded(px(RADIUS_CONTROL))
@@ -1051,6 +1057,7 @@ impl DesktopRoot {
                             action_control_in((prefix, idx), cx, move |view, window, cx| {
                                 view.apply_osm_place(reference, idx, window, cx);
                             })
+                            .aria_label(place.short_name.clone())
                             .w_full()
                             .px_3()
                             .py_2()
@@ -1478,6 +1485,7 @@ impl DesktopRoot {
                     action_control_in((prefix, 200usize + idx), cx, move |view, window, cx| {
                         view.select_timezone_name(reference, zone, window, cx);
                     })
+                    .aria_label(zone)
                     .px_2()
                     .py(px(4.))
                     .rounded(px(RADIUS_FIELD))
@@ -1521,6 +1529,7 @@ impl DesktopRoot {
                                                 );
                                             },
                                         )
+                                        .aria_label(opt.name)
                                         .w_full()
                                         .px_3()
                                         .py(px(6.))

@@ -445,6 +445,7 @@ impl DateTimePicker {
                             }
                         },
                     )
+                    .aria_label("Toggle calendar")
                     .px_3()
                     .h(px(36.))
                     .justify_center()
@@ -644,6 +645,7 @@ impl DateTimePicker {
                         }
                     },
                 )
+                .aria_label(cell_date.to_string())
                 .h(px(30.))
                 .justify_center()
                 .rounded(px(5.))
@@ -697,6 +699,7 @@ impl DateTimePicker {
                             }
                         },
                     )
+                    .aria_label(MONTH_NAMES[idx])
                     .h(px(26.))
                     .justify_center()
                     .rounded(px(4.))
@@ -781,6 +784,7 @@ fn small_action_button(
     action: impl Fn(&mut DesktopRoot, &mut gpui::Window, &mut Context<DesktopRoot>) + 'static,
 ) -> gpui::Stateful<Div> {
     action_control_in(SharedString::from(format!("{}-{}", id.0, id.1)), cx, action)
+        .aria_label(label)
         .px_2()
         .h(px(30.))
         .justify_center()

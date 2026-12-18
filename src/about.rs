@@ -18,6 +18,7 @@ fn link_action_button(
     action: impl Fn(&mut DesktopRoot, &mut Context<DesktopRoot>) + 'static,
 ) -> AnyElement {
     action_control(id, cx, action)
+        .aria_label(label)
         .px(px(10.))
         .h(px(28.))
         .gap(px(6.))

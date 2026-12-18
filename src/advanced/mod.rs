@@ -589,6 +589,7 @@ impl DesktopRoot {
                                         view.update(cx, |s| s.tool = Some(tool));
                                     },
                                 )
+                                .aria_label(tool)
                                 .p_3()
                                 .rounded(px(RADIUS_CONTROL))
                                 .border_1()

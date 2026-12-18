@@ -813,7 +813,9 @@ fn menu_item_in(
     cx: &mut Context<DesktopRoot>,
     action: impl Fn(&mut DesktopRoot, &mut Window, &mut Context<DesktopRoot>) + 'static,
 ) -> AnyElement {
+    let label = label.into();
     action_control_in(id, cx, action)
+        .aria_label(label.clone())
         .w_full()
         .h(px(30.))
         .px(px(10.))
@@ -828,7 +830,7 @@ fn menu_item_in(
         .text_color(rgb(if checked { GOLD } else { INK }))
         .hover(|style| style.bg(rgb(SOFT)))
         .active(|style| style.bg(rgb(SELECTED)))
-        .child(label.into())
+        .child(label)
         .when(checked, |item| {
             item.child(div().text_size(px(11.5)).text_color(rgb(GOLD)).child("✓"))
         })
@@ -841,7 +843,9 @@ fn menu_item_danger(
     cx: &mut Context<DesktopRoot>,
     action: impl Fn(&mut DesktopRoot, &mut Context<DesktopRoot>) + 'static,
 ) -> AnyElement {
+    let label = label.into();
     action_control(id, cx, action)
+        .aria_label(label.clone())
         .w_full()
         .h(px(30.))
         .px(px(10.))
@@ -851,7 +855,7 @@ fn menu_item_danger(
         .font_weight(gpui::FontWeight::MEDIUM)
         .text_color(rgb(ERROR))
         .hover(|style| style.bg(rgb(ERROR_BG)))
-        .child(label.into())
+        .child(label)
         .into_any_element()
 }
 
@@ -908,6 +912,7 @@ fn directory_link(
     action: impl Fn(&mut DesktopRoot, &mut Context<DesktopRoot>) + 'static,
 ) -> gpui::Stateful<Div> {
     action_control(label, cx, action)
+        .aria_label(label)
         .justify_between()
         .px_2()
         .h(px(39.))
@@ -1078,13 +1083,20 @@ impl DesktopRoot {
         });
     }
 
-    pub(crate) fn invalidate_async_workers(&mut self) {
+    pub(crate) fn invalidate_time_workers(&mut self) {
         self.ephemeris.request_id = self.ephemeris.request_id.wrapping_add(1);
         self.ephemeris.progress = false;
+        self.ephemeris.month = None;
         self.transits.request_id = self.transits.request_id.wrapping_add(1);
         self.transits.searching = false;
+        self.transits.report = None;
+    }
+
+    pub(crate) fn invalidate_async_workers(&mut self) {
+        self.invalidate_time_workers();
         self.strength.request_id = self.strength.request_id.wrapping_add(1);
         self.strength.pending = false;
+        self.strength.report = None;
     }
 
     fn navigate(&mut self, route: Workspace, cx: &mut Context<Self>) {
@@ -1115,6 +1127,7 @@ impl DesktopRoot {
         if let Some(dt) = self.time_picker.sync_from_inputs(window, cx)
             && self.time_picker.time_open
         {
+            self.invalidate_time_workers();
             self.update(cx, |session| {
                 session.time = dt;
                 session.status.clear();
@@ -1266,6 +1279,7 @@ impl DesktopRoot {
         if reset_anchor {
             self.scrub_offset = 0;
         }
+        self.invalidate_time_workers();
         self.update(cx, |session| {
             session.time = time;
             if reset_anchor {

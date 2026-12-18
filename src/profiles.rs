@@ -237,6 +237,9 @@ impl DesktopRoot {
                                         let menu_open = self.selected == Some(id);
                                         let active = natal_id == Some(id);
                                         let name_for_menu = profile.name.clone();
+                                        let row_aria = format!("Open profile {}", profile.name);
+                                        let more_aria =
+                                            format!("More actions for {}", profile.name);
                                         let date = if self.show_birth {
                                             serde_json::from_str::<ChartRequest>(&profile.data_json)
                                                 .ok()
@@ -297,6 +300,7 @@ impl DesktopRoot {
                                                         );
                                                     },
                                                 )
+                                                .aria_label(row_aria)
                                                 .flex_1()
                                                 .min_w(px(0.))
                                                 .px_2()
@@ -376,6 +380,7 @@ impl DesktopRoot {
                                                                 view.delete_confirmation = None;
                                                             },
                                                         )
+                                                        .aria_label(more_aria)
                                                         .w(px(28.))
                                                         .h(px(26.))
                                                         .justify_center()
@@ -739,6 +744,7 @@ impl DesktopRoot {
                                                 view.select_town(index, reference, window, cx);
                                             },
                                         )
+                                        .aria_label(town.name_my.clone())
                                         .w_full()
                                         .px_3()
                                         .py(px(6.))
@@ -1013,11 +1019,11 @@ pub(crate) fn write_file_atomically(path: &std::path::Path, bytes: &[u8]) -> std
     let pid = std::process::id();
     let seq = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp_path = parent.join(format!(".{file_name}.tmp.{pid}.{seq}"));
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp_path)?;
     let write_res = (|| -> std::io::Result<()> {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp_path)?;
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
