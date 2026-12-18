@@ -230,6 +230,7 @@ impl DesktopRoot {
         match result {
             Ok(request) => {
                 self.reference_location_draft = None;
+                self.invalidate_async_workers();
                 self.update(cx, |session| {
                     session.transit = Some(request);
                     session.reference_source =
@@ -250,6 +251,7 @@ impl DesktopRoot {
             self.set_status(error, cx);
             return;
         }
+        self.invalidate_async_workers();
         self.update(cx, |session| {
             session.clear_reference_location();
             session.status.clear();

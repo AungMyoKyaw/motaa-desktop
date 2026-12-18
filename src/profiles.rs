@@ -585,14 +585,18 @@ impl DesktopRoot {
                         }
                     }
                 }
-                ProfileAction::UseForTransit => self.update(cx, |s| {
-                    s.transit = Some(request);
-                    s.reference_source = Some(model::ReferenceSource::SelectedProfile(id));
-                    s.status = "Transit location set.".into();
-                }),
+                ProfileAction::UseForTransit => {
+                    self.invalidate_async_workers();
+                    self.update(cx, |s| {
+                        s.transit = Some(request);
+                        s.reference_source = Some(model::ReferenceSource::SelectedProfile(id));
+                        s.status = "Transit location set.".into();
+                    });
+                }
                 ProfileAction::OpenChart => {
                     let settings = session.profile_settings(id)?;
                     let reference = session.profile_reference_location(id)?;
+                    self.invalidate_async_workers();
                     self.navigate(Workspace::Charts, cx);
                     self.update(cx, |s| {
                         s.activate_natal(id, request, reference);
@@ -851,6 +855,7 @@ impl DesktopRoot {
             Ok(profile) => {
                 self.selected = None;
                 self.deleted_profile = Some(profile);
+                self.invalidate_async_workers();
                 self.update(cx, |s| {
                     if s.natal_id == Some(id) {
                         s.natal = ChartRequest {
@@ -899,6 +904,8 @@ impl DesktopRoot {
             Err(error) => return self.set_status(error, cx),
         };
         let directory = std::env::var_os("HOME")
+            .filter(|value| !value.is_empty())
+            .or_else(|| std::env::var_os("USERPROFILE").filter(|value| !value.is_empty()))
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
         let picker = cx.prompt_for_new_path(&directory, Some("motaa-profiles.json"));
@@ -907,22 +914,9 @@ impl DesktopRoot {
                 Ok(Ok(Some(path))) => {
                     cx.background_executor()
                         .spawn(async move {
-                            match std::fs::OpenOptions::new()
-                                .write(true)
-                                .create_new(true)
-                                .open(&path)
-                            {
-                                Ok(mut file) => {
-                                    match file.write_all(&bytes).and_then(|_| file.sync_all()) {
-                                        Ok(()) => format!("Backup exported to {}", path.display()),
-                                        Err(error) => {
-                                            drop(file);
-                                            let _ = std::fs::remove_file(&path);
-                                            format!("Could not write backup: {error}")
-                                        }
-                                    }
-                                }
-                                Err(error) => format!("Could not create backup: {error}"),
+                            match write_file_atomically(&path, &bytes) {
+                                Ok(()) => format!("Backup exported to {}", path.display()),
+                                Err(error) => format!("Could not write backup: {error}"),
                             }
                         })
                         .await
@@ -989,6 +983,7 @@ impl DesktopRoot {
         match result {
             Ok((added, skipped)) => {
                 self.pending_import = None;
+                self.invalidate_async_workers();
                 self.set_status(
                     format!("Imported {added} profiles. Skipped {skipped} duplicates."),
                     cx,
@@ -996,5 +991,66 @@ impl DesktopRoot {
             }
             Err(error) => self.set_status(error, cx),
         }
+    }
+}
+
+pub(crate) fn write_file_atomically(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        std::fs::create_dir_all(parent)?;
+    }
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| std::path::Path::new("."));
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("file");
+    let pid = std::process::id();
+    let seq = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp_path = parent.join(format!(".{file_name}.tmp.{pid}.{seq}"));
+    let write_res = (|| -> std::io::Result<()> {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp_path)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::rename(&tmp_path, path)?;
+        Ok(())
+    })();
+    if write_res.is_err() {
+        let _ = std::fs::remove_file(&tmp_path);
+    }
+    write_res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_file_atomically_overwrites_existing_without_leftover_temps() {
+        let root =
+            std::env::temp_dir().join(format!("motaa-atomic-write-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let target = root.join("profiles.json");
+        std::fs::write(&target, b"old-content").unwrap();
+
+        write_file_atomically(&target, b"new-content").unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"new-content");
+
+        let entries: Vec<_> = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(entries, vec!["profiles.json"]);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

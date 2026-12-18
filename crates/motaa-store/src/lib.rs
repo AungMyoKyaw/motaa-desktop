@@ -100,7 +100,16 @@ pub fn open(path: &Path) -> Result<Connection, String> {
         std::fs::create_dir_all(p).map_err(|e| e.to_string())?
     }
     let db = Connection::open(path).map_err(|e| e.to_string())?;
+    db.busy_timeout(std::time::Duration::from_secs(5))
+        .map_err(|e| e.to_string())?;
     migrate(&db)?;
+    Ok(db)
+}
+fn open_untrusted_readonly(path: &Path) -> Result<Connection, String> {
+    let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|e| e.to_string())?;
+    db.pragma_update(None, "trusted_schema", false)
+        .map_err(|e| e.to_string())?;
     Ok(db)
 }
 fn map_profile(r: &rusqlite::Row) -> rusqlite::Result<Profile> {
@@ -143,23 +152,47 @@ pub fn save(
     }
     serde_json::from_str::<serde_json::Value>(data).map_err(|e| e.to_string())?;
     let next_id = if let Some(id) = id {
-        let old = db
-            .query_row(
-                "SELECT name,data_json FROM profiles WHERE id=?1",
-                params![id],
-                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+        db.execute_batch("SAVEPOINT motaa_save;")
+            .map_err(|e| e.to_string())?;
+        let update_result = (|| -> Result<i64, String> {
+            let old = db
+                .query_row(
+                    "SELECT name,data_json FROM profiles WHERE id=?1",
+                    params![id],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )
+                .optional()
+                .map_err(|e| e.to_string())?
+                .ok_or("Profile not found")?;
+            db.execute(
+                "INSERT INTO profile_history(profile_id,name,data_json) VALUES(?1,?2,?3)",
+                params![id, old.0, old.1],
             )
-            .optional()
-            .map_err(|e| e.to_string())?
-            .ok_or("Profile not found")?;
-        db.execute(
-            "INSERT INTO profile_history(profile_id,name,data_json) VALUES(?1,?2,?3)",
-            params![id, old.0, old.1],
-        )
-        .map_err(|e| e.to_string())?;
-        db.execute("UPDATE profiles SET name=?1,birthplace=?2,data_json=?3,updated_at=CURRENT_TIMESTAMP WHERE id=?4",
-   params![name,birthplace,data,id]).map_err(|e|e.to_string())?;
-        id
+            .map_err(|e| e.to_string())?;
+            let changed = db
+                .execute(
+                    "UPDATE profiles SET name=?1,birthplace=?2,data_json=?3,updated_at=CURRENT_TIMESTAMP WHERE id=?4",
+                    params![name, birthplace, data, id],
+                )
+                .map_err(|e| e.to_string())?;
+            if changed == 0 {
+                return Err("Profile not found".into());
+            }
+            Ok(id)
+        })();
+        match update_result {
+            Ok(updated_id) => {
+                db.execute_batch("RELEASE SAVEPOINT motaa_save;")
+                    .map_err(|e| e.to_string())?;
+                updated_id
+            }
+            Err(error) => {
+                let _ = db.execute_batch(
+                    "ROLLBACK TO SAVEPOINT motaa_save; RELEASE SAVEPOINT motaa_save;",
+                );
+                return Err(error);
+            }
+        }
     } else {
         db.execute(
             "INSERT INTO profiles(name,birthplace,data_json) VALUES(?1,?2,?3)",
@@ -282,8 +315,7 @@ fn table_exists(db: &Connection, name: &str) -> Result<bool, String> {
     .map_err(|e| e.to_string())
 }
 pub fn import_legacy(db: &mut Connection, path: &Path) -> Result<LegacyImportReport, String> {
-    let external = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|e| e.to_string())?;
+    let external = open_untrusted_readonly(path)?;
     let source = path
         .file_name()
         .and_then(|s| s.to_str())
@@ -298,19 +330,14 @@ pub fn import_legacy(db: &mut Connection, path: &Path) -> Result<LegacyImportRep
     let mut coms = 0;
     let mut dup = 0;
     let txn = db.transaction().map_err(|e| e.to_string())?;
-    for (table, column, is_comment) in [
-        ("MY_TABLE", "Content", false),
-        ("comments", "comment", true),
+    for (table, sql, is_comment) in [
+        ("MY_TABLE", "SELECT Content FROM MY_TABLE", false),
+        ("comments", "SELECT comment FROM comments", true),
     ] {
         if !(if is_comment { comments } else { contents }) {
             continue;
         }
         // Table and column names here are hardcoded/constant, never constructed from file content.
-        let sql = if is_comment {
-            "SELECT comment FROM comments"
-        } else {
-            "SELECT Content FROM MY_TABLE"
-        };
         let mut stmt = external.prepare(sql).map_err(|e| e.to_string())?;
         let records = stmt
             .query_map([], |r| r.get::<_, String>(0))
@@ -328,7 +355,6 @@ pub fn import_legacy(db: &mut Connection, path: &Path) -> Result<LegacyImportRep
                 recs += 1
             }
         }
-        let _ = column;
     }
     txn.commit().map_err(|e| e.to_string())?;
     Ok(LegacyImportReport {
@@ -368,9 +394,7 @@ pub fn backup_to(db: &Connection, destination: &Path) -> Result<(), String> {
 }
 pub fn restore_from(db: &mut Connection, source_path: &Path) -> Result<(), String> {
     use rusqlite::backup::Backup;
-    let source =
-        Connection::open_with_flags(source_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|e| e.to_string())?;
+    let source = open_untrusted_readonly(source_path)?;
     if !table_exists(&source, "profiles")? || !table_exists(&source, "schema_migrations")? {
         return Err("Not a valid MOTAA Desktop backup".into());
     }
@@ -449,6 +473,39 @@ mod tests {
         migrate(&restore).unwrap();
         restore_from(&mut restore, &backup).unwrap();
         assert_eq!(list(&restore).unwrap()[0].name, "hello");
+        let _ = std::fs::remove_dir_all(root);
+    }
+    #[test]
+    fn save_rolls_back_history_when_update_fails() {
+        let db = Connection::open_in_memory().unwrap();
+        migrate(&db).unwrap();
+        let p = save(&db, None, "Test", "Yangon", r#"{"year":2000}"#).unwrap();
+        db.execute_batch(
+            "CREATE TRIGGER block_profile_update BEFORE UPDATE ON profiles
+             BEGIN SELECT RAISE(ABORT, 'blocked'); END;",
+        )
+        .unwrap();
+        assert!(save(&db, Some(p.id), "New", "Mandalay", r#"{"year":2001}"#).is_err());
+        assert!(
+            history(&db, p.id).unwrap().is_empty(),
+            "failed save must not leave orphaned history rows"
+        );
+    }
+    #[test]
+    fn open_untrusted_readonly_disables_trusted_schema() {
+        let root =
+            std::env::temp_dir().join(format!("motaa-untrusted-test-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let db_path = root.join("external.sqlite");
+        {
+            let db = Connection::open(&db_path).unwrap();
+            db.execute_batch("CREATE TABLE t(x TEXT);").unwrap();
+        }
+        let ro = open_untrusted_readonly(&db_path).unwrap();
+        let trusted: i64 = ro
+            .query_row("PRAGMA trusted_schema", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(trusted, 0);
         let _ = std::fs::remove_dir_all(root);
     }
 }

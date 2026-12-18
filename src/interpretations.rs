@@ -1,6 +1,6 @@
-use motaa_engine::{EN, dasha};
+use motaa_engine::dasha;
 
-use crate::{ashtakavarga, recovered, tara, ten_pillars, varga};
+use crate::{ashtakavarga, recovered, ten_pillars, varga};
 
 pub struct YogaMatch {
     pub category: &'static str,
@@ -156,7 +156,6 @@ pub fn detect_yogas(positions: &[f64; 10]) -> Vec<YogaMatch> {
     let signs = std::array::from_fn::<_, 10, _>(|i| recovered::sign(positions[i]));
     let house_of = |body: usize| ((12 + signs[body] - lagna_sign) % 12) + 1;
     let is_kendra = |h: usize| matches!(h, 1 | 4 | 7 | 10);
-    let is_trikona = |h: usize| matches!(h, 1 | 5 | 9);
 
     // 1. Single-planet Pancha Mahapurusha & Exaltation yogas
     let mahapurusha: [(usize, &str, &[usize], &str); 5] = [
@@ -260,12 +259,15 @@ pub fn detect_yogas(positions: &[f64; 10]) -> Vec<YogaMatch> {
     let lord_of_house = |h: usize| ten_pillars::sign_lord((lagna_sign + h - 1) % 12);
     let kendra_lords: Vec<usize> = [1, 4, 7, 10].into_iter().map(lord_of_house).collect();
     let trikona_lords: Vec<usize> = [1, 5, 9].into_iter().map(lord_of_house).collect();
+    let mut emitted_raja_pairs = Vec::new();
     for &kl in &kendra_lords {
         for &tl in &trikona_lords {
             if kl == tl {
                 continue;
             }
-            if signs[kl] == signs[tl] {
+            let pair = (kl.min(tl), kl.max(tl));
+            if signs[kl] == signs[tl] && !emitted_raja_pairs.contains(&pair) {
+                emitted_raja_pairs.push(pair);
                 yogas.push(YogaMatch {
                     category: "Bhava Sambandha",
                     name: "Kendra–Trikona Raja Yoga",
@@ -313,7 +315,6 @@ pub fn detect_yogas(positions: &[f64; 10]) -> Vec<YogaMatch> {
         });
     }
 
-    let _ = (is_trikona, EN[0], tara::mansion(0.));
     yogas
 }
 
@@ -328,5 +329,24 @@ mod tests {
         let yogas = detect_yogas(&pos);
         assert!(yogas.iter().any(|y| y.name == "Budhaditya Yoga"));
         assert!(yogas.iter().any(|y| y.name == "Gajakesari Yoga"));
+    }
+
+    #[test]
+    fn deduplicates_kendra_trikona_raja_yoga_pairs() {
+        // Gemini Lagna (sign 2): Mercury (1st & 4th lord) + Venus (5th lord) in Gemini.
+        let gemini_pos = [65., 10., 40., 200., 68., 150., 70., 300., 180., 0.];
+        let gemini_raja = detect_yogas(&gemini_pos)
+            .into_iter()
+            .filter(|y| y.name == "Kendra–Trikona Raja Yoga")
+            .count();
+        assert_eq!(gemini_raja, 1);
+
+        // Cancer Lagna (sign 3): Moon (1st lord) + Mars (5th & 10th lord) in Cancer.
+        let cancer_pos = [95., 10., 98., 100., 140., 210., 250., 300., 180., 0.];
+        let cancer_raja = detect_yogas(&cancer_pos)
+            .into_iter()
+            .filter(|y| y.name == "Kendra–Trikona Raja Yoga")
+            .count();
+        assert_eq!(cancer_raja, 1);
     }
 }

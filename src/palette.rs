@@ -23,6 +23,18 @@ pub(super) struct PaletteEntry {
     pub(super) action: PaletteAction,
 }
 
+fn clamp_palette_index(index: usize, len: usize) -> usize {
+    if len == 0 { 0 } else { index.min(len - 1) }
+}
+
+fn step_palette_index(index: usize, len: usize, delta: isize) -> usize {
+    if len == 0 {
+        return 0;
+    }
+    let current = clamp_palette_index(index, len) as isize;
+    (current + delta).rem_euclid(len as isize) as usize
+}
+
 impl DesktopRoot {
     pub(super) fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.palette_open = true;
@@ -199,11 +211,7 @@ impl DesktopRoot {
     pub(super) fn palette_overlay(&self, cx: &mut Context<Self>) -> AnyElement {
         use gpui::{MouseButton, rgba};
         let entries = self.palette_entries(cx);
-        let selected_idx = if entries.is_empty() {
-            0
-        } else {
-            self.palette_index.min(entries.len() - 1)
-        };
+        let selected_idx = clamp_palette_index(self.palette_index, entries.len());
 
         div()
             .id("command-palette-backdrop")
@@ -239,24 +247,23 @@ impl DesktopRoot {
                             }
                             "down" => {
                                 if !entries.is_empty() {
-                                    root.palette_index = (root.palette_index + 1) % entries.len();
+                                    root.palette_index =
+                                        step_palette_index(root.palette_index, entries.len(), 1);
                                     cx.notify();
                                 }
                                 cx.stop_propagation();
                             }
                             "up" => {
                                 if !entries.is_empty() {
-                                    root.palette_index = if root.palette_index == 0 {
-                                        entries.len() - 1
-                                    } else {
-                                        root.palette_index - 1
-                                    };
+                                    root.palette_index =
+                                        step_palette_index(root.palette_index, entries.len(), -1);
                                     cx.notify();
                                 }
                                 cx.stop_propagation();
                             }
                             "enter" => {
-                                if let Some(entry) = entries.get(root.palette_index).cloned() {
+                                let idx = clamp_palette_index(root.palette_index, entries.len());
+                                if let Some(entry) = entries.get(idx).cloned() {
                                     root.execute_palette_entry(entry, window, cx);
                                 }
                                 cx.stop_propagation();
@@ -355,5 +362,20 @@ impl DesktopRoot {
                     ),
             )
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn palette_index_clamps_and_steps_within_filtered_bounds() {
+        assert_eq!(clamp_palette_index(10, 3), 2);
+        assert_eq!(clamp_palette_index(5, 0), 0);
+        assert_eq!(step_palette_index(10, 3, -1), 1);
+        assert_eq!(step_palette_index(10, 3, 1), 0);
+        assert_eq!(step_palette_index(0, 3, -1), 2);
+        assert_eq!(step_palette_index(2, 0, 1), 0);
     }
 }

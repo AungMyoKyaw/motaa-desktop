@@ -301,6 +301,29 @@ fn concise_place_name(name: &str, display_name: &str) -> String {
     }
 }
 
+fn parse_nominatim_results(rows: Vec<NominatimResult>) -> Vec<OsmPlace> {
+    rows.into_iter()
+        .filter_map(|row| {
+            let lat = row.lat.parse::<f64>().ok()?;
+            let lon = row.lon.parse::<f64>().ok()?;
+            if !lat.is_finite()
+                || !lon.is_finite()
+                || !(-90.0..=90.0).contains(&lat)
+                || !(-180.0..=180.0).contains(&lon)
+            {
+                return None;
+            }
+            let short_name = concise_place_name(&row.name, &row.display_name);
+            Some(OsmPlace {
+                display_name: row.display_name,
+                short_name,
+                lat,
+                lon,
+            })
+        })
+        .collect()
+}
+
 pub fn search_osm_places(query: &str) -> Result<Vec<OsmPlace>, String> {
     let trimmed = query.trim();
     if trimmed.is_empty() {
@@ -320,20 +343,7 @@ pub fn search_osm_places(query: &str) -> Result<Vec<OsmPlace>, String> {
         .body_mut()
         .read_json()
         .map_err(|error| format!("Invalid OpenStreetMap response: {error}"))?;
-    Ok(rows
-        .into_iter()
-        .filter_map(|row| {
-            let lat = row.lat.parse::<f64>().ok()?;
-            let lon = row.lon.parse::<f64>().ok()?;
-            let short_name = concise_place_name(&row.name, &row.display_name);
-            Some(OsmPlace {
-                display_name: row.display_name,
-                short_name,
-                lat,
-                lon,
-            })
-        })
-        .collect())
+    Ok(parse_nominatim_results(rows))
 }
 
 #[derive(Deserialize)]
@@ -400,13 +410,38 @@ pub fn pixel_offset_to_lat_lon(
 }
 
 fn tile_cache_root() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .map(|home| home.join("Library/Caches/MOTAA-Desktop/osm-tiles"))
-        .unwrap_or_else(|| std::env::temp_dir().join("motaa-osm-tiles"))
+    #[cfg(target_os = "macos")]
+    if let Some(home) = std::env::var_os("HOME").filter(|value| !value.is_empty()) {
+        return PathBuf::from(home).join("Library/Caches/MOTAA-Desktop/osm-tiles");
+    }
+    #[cfg(target_os = "windows")]
+    if let Some(local) = std::env::var_os("LOCALAPPDATA").filter(|value| !value.is_empty()) {
+        return PathBuf::from(local).join("MOTAA Desktop/cache/osm-tiles");
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME")
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+        {
+            return xdg.join("motaa-desktop/osm-tiles");
+        }
+        if let Some(home) = std::env::var_os("HOME").filter(|value| !value.is_empty()) {
+            return PathBuf::from(home).join(".cache/motaa-desktop/osm-tiles");
+        }
+    }
+    std::env::temp_dir().join("motaa-osm-tiles")
 }
 
 pub fn fetch_osm_tile(z: u8, x: u32, y: u32) -> Result<Vec<u8>, String> {
+    if z > MAX_ZOOM {
+        return Err(format!("Tile zoom {z} exceeds maximum ({MAX_ZOOM})."));
+    }
+    let limit = 1u32 << z;
+    if x >= limit || y >= limit {
+        return Err("Tile coordinate out of bounds.".into());
+    }
     let cache_path = tile_cache_root()
         .join(z.to_string())
         .join(x.to_string())
@@ -429,11 +464,7 @@ pub fn fetch_osm_tile(z: u8, x: u32, y: u32) -> Result<Vec<u8>, String> {
     if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("Tile response was not a PNG image.".into());
     }
-    if let Some(parent) = cache_path.parent()
-        && std::fs::create_dir_all(parent).is_ok()
-    {
-        let _ = std::fs::write(&cache_path, &bytes);
-    }
+    let _ = crate::profiles::write_file_atomically(&cache_path, &bytes);
     Ok(bytes)
 }
 
@@ -1609,5 +1640,59 @@ mod tests {
             percent_encode("ရန်ကုန်"),
             "%E1%80%9B%E1%80%94%E1%80%BA%E1%80%80%E1%80%AF%E1%80%94%E1%80%BA"
         );
+    }
+
+    #[test]
+    fn fetch_osm_tile_rejects_out_of_range_coords_offline() {
+        let over_zoom = fetch_osm_tile(MAX_ZOOM + 1, 0, 0);
+        assert!(over_zoom.is_err());
+        assert!(over_zoom.unwrap_err().contains("zoom"));
+
+        let over_x = fetch_osm_tile(2, 4, 0);
+        assert!(over_x.is_err());
+        assert!(over_x.unwrap_err().contains("coordinate"));
+
+        let over_y = fetch_osm_tile(2, 0, 4);
+        assert!(over_y.is_err());
+        assert!(over_y.unwrap_err().contains("coordinate"));
+    }
+
+    #[test]
+    fn parse_nominatim_results_filters_non_finite_and_out_of_bounds() {
+        let rows = vec![
+            NominatimResult {
+                display_name: "Yangon, Myanmar".into(),
+                name: "Yangon".into(),
+                lat: "16.8409".into(),
+                lon: "96.1735".into(),
+            },
+            NominatimResult {
+                display_name: "NaN Place".into(),
+                name: "NaN".into(),
+                lat: "NaN".into(),
+                lon: "96.0".into(),
+            },
+            NominatimResult {
+                display_name: "Inf Place".into(),
+                name: "Inf".into(),
+                lat: "16.0".into(),
+                lon: "inf".into(),
+            },
+            NominatimResult {
+                display_name: "Over Lat".into(),
+                name: "OverLat".into(),
+                lat: "95.0".into(),
+                lon: "0.0".into(),
+            },
+            NominatimResult {
+                display_name: "Over Lon".into(),
+                name: "OverLon".into(),
+                lat: "0.0".into(),
+                lon: "181.0".into(),
+            },
+        ];
+        let parsed = parse_nominatim_results(rows);
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].short_name, "Yangon, Myanmar");
     }
 }

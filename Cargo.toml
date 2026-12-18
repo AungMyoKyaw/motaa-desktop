@@ -19,7 +19,7 @@ gpui-kit = { version = "0.11.0", default-features = false, features = ["componen
 jiff = { version = "1.0.3", features = ["tzdb-bundle-always"] }
 motaa-engine = { path = "crates/motaa-engine" }
 motaa-store = { path = "crates/motaa-store" }
-rusqlite = "0.37"
+rusqlite = "0.43"
 serde_json = { version = "1", features = ["float_roundtrip"] }
 unicode-segmentation = "1"
 serde = { version = "1", features = ["derive"] }

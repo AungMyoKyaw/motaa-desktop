@@ -262,15 +262,19 @@ impl DesktopRoot {
         let birth = session.natal.clone();
         let settings = session.settings;
         let body = self.strength.body;
+        self.strength.request_id = self.strength.request_id.wrapping_add(1);
+        let request_id = self.strength.request_id;
         self.strength.pending = true;
         spawn_named_worker(
             "motaa-strength",
             "Strength timeline",
             cx,
             move || strength_timeline::calculate(&birth, settings, body),
-            |view, result, _| {
-                view.strength.pending = false;
-                view.strength.report = Some(result);
+            move |view, result, _| {
+                if request_id == view.strength.request_id {
+                    view.strength.pending = false;
+                    view.strength.report = Some(result);
+                }
             },
         );
     }

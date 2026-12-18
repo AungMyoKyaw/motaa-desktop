@@ -211,6 +211,7 @@ struct TransitState {
     report: Option<Result<transits::Report, String>>,
     searching: bool,
     filter: TransitFilter,
+    request_id: u64,
 }
 
 struct StrengthState {
@@ -218,6 +219,7 @@ struct StrengthState {
     pending: bool,
     report: Option<Result<strength_timeline::Timeline, String>>,
     age: Option<u8>,
+    request_id: u64,
 }
 
 struct EclipseState {
@@ -329,7 +331,8 @@ const RAIL_ICONS: [(&str, &[u8]); 6] = [
 fn macos_chrome() -> bool {
     static MACOS_CHROME: OnceLock<bool> = OnceLock::new();
     *MACOS_CHROME.get_or_init(|| {
-        cfg!(target_os = "macos") && !std::env::args().any(|arg| arg == "--windows-chrome")
+        cfg!(target_os = "macos")
+            && !parse_cli_args(std::env::args()).is_ok_and(|cli| cli.windows_chrome)
     })
 }
 
@@ -1028,6 +1031,7 @@ impl DesktopRoot {
                 report: None,
                 searching: false,
                 filter: TransitFilter::All,
+                request_id: 0,
             },
             eclipses: EclipseState {
                 lunar: false,
@@ -1039,6 +1043,7 @@ impl DesktopRoot {
                 pending: false,
                 report: None,
                 age: None,
+                request_id: 0,
             },
             candidate_inputs,
             candidate_pickers,
@@ -1066,6 +1071,15 @@ impl DesktopRoot {
             f(session);
             cx.notify();
         });
+    }
+
+    pub(crate) fn invalidate_async_workers(&mut self) {
+        self.ephemeris.request_id = self.ephemeris.request_id.wrapping_add(1);
+        self.ephemeris.progress = false;
+        self.transits.request_id = self.transits.request_id.wrapping_add(1);
+        self.transits.searching = false;
+        self.strength.request_id = self.strength.request_id.wrapping_add(1);
+        self.strength.pending = false;
     }
 
     fn navigate(&mut self, route: Workspace, cx: &mut Context<Self>) {
@@ -1206,6 +1220,7 @@ impl DesktopRoot {
                 self.draft = None;
                 self.show_profile_editor = false;
                 self.selected = Some(id);
+                self.invalidate_async_workers();
                 self.update(cx, move |s| {
                     if s.natal_id == Some(id) {
                         s.natal = request;
@@ -1446,6 +1461,7 @@ impl DesktopRoot {
                         view.update(cx, |s| s.settings_draft = Settings::default())
                     }))
                     .child(button("Apply to workspace", true, cx, |view, cx| {
+                        view.invalidate_async_workers();
                         view.update(cx, |s| {
                             s.settings = s.settings_draft;
                             s.status = "Workspace settings applied.".into();
@@ -1465,10 +1481,13 @@ impl DesktopRoot {
                         motaa_store::put_setting(db, &format!("profile_calculations_{id}"), &value)
                     });
                     match result {
-                        Ok(()) => view.update(cx, |s| {
-                            s.settings = draft;
-                            s.status = "Calculation options saved to profile.".into();
-                        }),
+                        Ok(()) => {
+                            view.invalidate_async_workers();
+                            view.update(cx, |s| {
+                                s.settings = draft;
+                                s.status = "Calculation options saved to profile.".into();
+                            });
+                        }
                         Err(error) => view.set_status(error, cx),
                     }
                 }))
@@ -2267,28 +2286,89 @@ fn profile_database_path() -> Result<PathBuf, String> {
     Ok(directory.join("profiles.sqlite3"))
 }
 
-fn parse_store_screenshots_dir() -> Option<PathBuf> {
-    let mut args = std::env::args().skip(1);
-    while let Some(arg) = args.next() {
-        if arg == "--store-screenshots" {
-            return Some(
-                args.next()
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| PathBuf::from(".")),
-            );
+#[derive(Debug, Default, PartialEq, Eq)]
+struct CliConfig {
+    smoke: bool,
+    preview: bool,
+    visual_capture: bool,
+    store_screenshots: Option<PathBuf>,
+    windows_chrome: bool,
+    help: bool,
+    version: bool,
+}
+
+const CLI_USAGE: &str = "\
+MOTAA Desktop — Offline-first Myanmar astrology workspace
+
+USAGE:
+  motaa-desktop [OPTIONS]
+
+OPTIONS:
+  -h, --help                      Print help information
+  -V, --version                   Print version information
+      --preview                   Launch with an in-memory sample profile library
+      --smoke                     Run headless GPUI window and interaction verification
+      --visual-capture            Capture visual verification screenshots and exit
+      --store-screenshots [DIR]   Capture Store screenshots into DIR (default: .)
+      --windows-chrome            Use non-macOS window chrome styling";
+
+fn parse_cli_args(args: impl IntoIterator<Item = String>) -> Result<CliConfig, String> {
+    let mut config = CliConfig::default();
+    let mut iter = args.into_iter().skip(1).peekable();
+    while let Some(arg) = iter.next() {
+        if arg.starts_with("-psn_") {
+            continue;
         }
-        if let Some(dir) = arg.strip_prefix("--store-screenshots=") {
-            return Some(PathBuf::from(dir));
+        match arg.as_str() {
+            "-h" | "--help" => config.help = true,
+            "-V" | "--version" => config.version = true,
+            "--smoke" => config.smoke = true,
+            "--preview" => config.preview = true,
+            "--visual-capture" => config.visual_capture = true,
+            "--windows-chrome" => config.windows_chrome = true,
+            "--store-screenshots" => {
+                let dir = match iter.peek() {
+                    Some(next) if !next.starts_with('-') => PathBuf::from(iter.next().unwrap()),
+                    _ => PathBuf::from("."),
+                };
+                config.store_screenshots = Some(dir);
+            }
+            _ if arg.starts_with("--store-screenshots=") => {
+                let dir = arg.strip_prefix("--store-screenshots=").unwrap_or_default();
+                config.store_screenshots = Some(if dir.is_empty() {
+                    PathBuf::from(".")
+                } else {
+                    PathBuf::from(dir)
+                });
+            }
+            _ => {
+                return Err(format!("Unknown argument: {arg}\n\n{CLI_USAGE}"));
+            }
         }
     }
-    None
+    Ok(config)
 }
 
 fn main() {
-    let smoke = std::env::args().any(|arg| arg == "--smoke");
-    let preview = std::env::args().any(|arg| arg == "--preview");
-    let visual_capture = std::env::args().any(|arg| arg == "--visual-capture");
-    let store_screenshots = parse_store_screenshots_dir();
+    let cli = match parse_cli_args(std::env::args()) {
+        Ok(cli) => cli,
+        Err(message) => {
+            eprintln!("{message}");
+            std::process::exit(2);
+        }
+    };
+    if cli.help {
+        println!("{CLI_USAGE}");
+        return;
+    }
+    if cli.version {
+        println!("motaa-desktop {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    let smoke = cli.smoke;
+    let preview = cli.preview;
+    let visual_capture = cli.visual_capture;
+    let store_screenshots = cli.store_screenshots;
     let store = if smoke || preview || visual_capture || store_screenshots.is_some() {
         rusqlite::Connection::open_in_memory()
             .map_err(|e| e.to_string())
@@ -2607,5 +2687,38 @@ mod tests {
                 .reference_ephemeris
                 .is_some()
         );
+    }
+
+    #[test]
+    fn cli_parser_handles_flags_macos_psn_and_unknown_args() {
+        let help = parse_cli_args(["motaa-desktop".into(), "--help".into()]).unwrap();
+        assert!(help.help);
+
+        let version = parse_cli_args(["motaa-desktop".into(), "-V".into()]).unwrap();
+        assert!(version.version);
+
+        let mac_launch = parse_cli_args([
+            "motaa-desktop".into(),
+            "-psn_0_12345".into(),
+            "--preview".into(),
+            "--store-screenshots=/tmp/shots".into(),
+        ])
+        .unwrap();
+        assert!(mac_launch.preview);
+        assert_eq!(
+            mac_launch.store_screenshots,
+            Some(PathBuf::from("/tmp/shots"))
+        );
+
+        let store_default = parse_cli_args([
+            "motaa-desktop".into(),
+            "--store-screenshots".into(),
+            "--smoke".into(),
+        ])
+        .unwrap();
+        assert!(store_default.smoke);
+        assert_eq!(store_default.store_screenshots, Some(PathBuf::from(".")));
+
+        assert!(parse_cli_args(["motaa-desktop".into(), "--bogus".into()]).is_err());
     }
 }

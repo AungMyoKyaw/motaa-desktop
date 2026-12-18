@@ -205,15 +205,19 @@ impl DesktopRoot {
         let profile = session.reference_profile().clone();
         let start = session.time;
         let settings = session.settings;
+        self.transits.request_id = self.transits.request_id.wrapping_add(1);
+        let request_id = self.transits.request_id;
         self.transits.searching = true;
         spawn_named_worker(
             "motaa-transits",
             "Transit search",
             cx,
             move || transits::calculate(profile, start, settings.tropical, settings.ayanamsha),
-            |view, result, _| {
-                view.transits.searching = false;
-                view.transits.report = Some(result);
+            move |view, result, _| {
+                if request_id == view.transits.request_id {
+                    view.transits.searching = false;
+                    view.transits.report = Some(result);
+                }
             },
         );
     }
