@@ -57,6 +57,9 @@ pub(super) fn read(path: &Path) -> Result<Vec<Record>, String> {
 // Recover unescaped names by locating the fixed numeric and settings fields.
 fn parse_saved(row: &str) -> Result<Record, String> {
     let fields: Vec<_> = row.trim_end_matches(' ').split(' ').collect();
+    if fields.len() > 256 {
+        return Err("Android saved profile has too many fields.".into());
+    }
     if let Ok(record) = parse(&fields) {
         return Ok(record);
     }
@@ -227,6 +230,23 @@ mod tests {
         );
         // A partial reference location is rejected rather than guessed.
         assert!(parse_saved(&format!("{short} 1 Place")).is_err());
+    }
+
+    #[test]
+    fn rejects_excessively_long_android_saved_row_quickly() {
+        let mut tokens = Vec::with_capacity(300);
+        for i in 0..300 {
+            tokens.push(match i % 3 {
+                0 => "EGMT",
+                1 => "Tropical",
+                _ => "word",
+            });
+        }
+        let err = match parse_saved(&tokens.join(" ")) {
+            Err(err) => err,
+            Ok(_) => panic!("expected excessive fields error"),
+        };
+        assert!(err.contains("too many fields"), "unexpected error: {err}");
     }
 
     #[test]
