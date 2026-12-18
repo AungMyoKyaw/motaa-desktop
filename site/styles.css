@@ -256,8 +256,9 @@ a:hover { color: var(--primary-hover); text-decoration-color: var(--primary-hove
   .ledger-list li { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }
 @media (max-width: 600px) {
-  .nav { gap: 12px; }
-  .workbook-stage { aspect-ratio: 4 / 3; }
+  .masthead { position: static; }
+  .nav { gap: 10px 14px; }
+  .workbook-stage { aspect-ratio: 16 / 10; }
   .os-panel { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {

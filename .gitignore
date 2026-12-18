@@ -11,7 +11,9 @@ Thumbs.db
 *~
 
 # Local browser automation and debug artifacts
+.audit/
 .playwright-cli/
+.worktrees/
 *.log
 *.tmp
 

@@ -39,23 +39,23 @@ impl DesktopRoot {
             .child(
                 row()
                     .gap_1()
-                    .child(ghost_button_in(
-                        "time-step-back",
-                        "‹",
-                        cx,
-                        |view, window, cx| view.step_time(-1, false, window, cx),
-                    ))
+                    .child(
+                        ghost_button_in("time-step-back", "‹", cx, |view, window, cx| {
+                            view.step_time(-1, false, window, cx)
+                        })
+                        .accessibility_label("Step backward"),
+                    )
                     .child(
                         div()
                             .w(px(200.))
                             .child(self.time_scrubber("chart-time-scrubber", cx)),
                     )
-                    .child(ghost_button_in(
-                        "time-step-forward",
-                        "›",
-                        cx,
-                        |view, window, cx| view.step_time(1, false, window, cx),
-                    )),
+                    .child(
+                        ghost_button_in("time-step-forward", "›", cx, |view, window, cx| {
+                            view.step_time(1, false, window, cx)
+                        })
+                        .accessibility_label("Step forward"),
+                    ),
             )
             .child(
                 row()

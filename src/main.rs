@@ -563,11 +563,13 @@ pub(crate) fn icon_compact_button(
     action: impl Fn(&mut DesktopRoot, &mut Context<DesktopRoot>) + 'static,
 ) -> AnyElement {
     use gpui::component::Sizable as _;
+    let label = label.into();
     gpui::component::button::Button::new(id)
         .outline()
         .xsmall()
+        .accessibility_label(label.clone())
         .child(ui_icon(icon_path, icon_size, MUTED))
-        .child(label.into())
+        .child(label)
         .on_click(cx.listener(move |view, _, _, cx| {
             action(view, cx);
             cx.notify();
@@ -713,7 +715,7 @@ fn ghost_button(
     cx: &mut Context<DesktopRoot>,
     action: impl Fn(&mut DesktopRoot, &mut Context<DesktopRoot>) + 'static,
 ) -> AnyElement {
-    ghost_button_in(id, label, cx, move |view, _, cx| action(view, cx))
+    ghost_button_in(id, label, cx, move |view, _, cx| action(view, cx)).into_any_element()
 }
 
 fn ghost_button_in(
@@ -721,7 +723,7 @@ fn ghost_button_in(
     label: impl Into<gpui::SharedString>,
     cx: &mut Context<DesktopRoot>,
     action: impl Fn(&mut DesktopRoot, &mut Window, &mut Context<DesktopRoot>) + 'static,
-) -> AnyElement {
+) -> gpui::component::button::Button {
     use gpui::component::{Sizable as _, button::ButtonVariants as _};
     gpui::component::button::Button::new(id)
         .ghost()
@@ -731,7 +733,6 @@ fn ghost_button_in(
             action(view, window, cx);
             cx.notify();
         }))
-        .into_any_element()
 }
 
 fn mode_pill(
@@ -741,7 +742,10 @@ fn mode_pill(
     cx: &mut Context<DesktopRoot>,
     action: impl Fn(&mut DesktopRoot, &mut Context<DesktopRoot>) + 'static,
 ) -> AnyElement {
+    let label = label.into();
     pill_control(id, 6., 12.5, cx, action)
+        .aria_label(label.clone())
+        .aria_selected(active)
         .font_weight(if active {
             gpui::FontWeight::SEMIBOLD
         } else {
@@ -761,7 +765,7 @@ fn mode_pill(
                 style.bg(rgb(SURFACE_HOVER)).text_color(rgb(INK))
             }
         })
-        .child(label.into())
+        .child(label)
         .into_any_element()
 }
 
@@ -874,6 +878,7 @@ fn action_control_in(
     let keyboard_action = action.clone();
     div()
         .id(id)
+        .role(gpui::Role::Button)
         .flex()
         .items_center()
         .cursor_pointer()
@@ -1561,6 +1566,7 @@ impl Render for DesktopRoot {
                     .primary()
                     .small()
                     .w_full()
+                    .accessibility_label("New birth chart")
                     .child(ui_icon("ui/plus", 14., PAPER))
                     .when(!collapsed, |btn| btn.child("New birth chart"))
                     .when(collapsed, |btn| btn.tooltip("New birth chart"))
@@ -1580,6 +1586,8 @@ impl Render for DesktopRoot {
                 let item = action_control(("workspace", entry as usize), cx, move |view, cx| {
                     view.navigate(entry, cx)
                 })
+                .aria_label(entry.label())
+                .aria_selected(selected)
                 .relative()
                 .px(px(if collapsed { 8. } else { 12. }))
                 .h(px(36.))
@@ -1644,6 +1652,11 @@ impl Render for DesktopRoot {
                             .ghost()
                             .small()
                             .w_full()
+                            .accessibility_label(if collapsed {
+                                "Expand sidebar"
+                            } else {
+                                "Collapse sidebar"
+                            })
                             .tooltip(if collapsed {
                                 "Expand sidebar"
                             } else {
@@ -1879,6 +1892,7 @@ impl Render for DesktopRoot {
                                         action_control("header-active-profile", cx, |view, cx| {
                                             view.navigate(Workspace::Profiles, cx);
                                         })
+                                        .aria_label(format!("Active profile: {active_natal}"))
                                         .px(px(6.))
                                         .py(px(2.))
                                         .rounded(px(5.))
@@ -1911,6 +1925,7 @@ impl Render for DesktopRoot {
                                     })
                                     .child(
                                         action_control("header-quick-jump", cx, |_, _| {})
+                                            .aria_label("Quick jump")
                                             .on_click(cx.listener(|view, _, window, cx| {
                                                 view.open_palette(window, cx);
                                             }))
@@ -1958,6 +1973,11 @@ impl Render for DesktopRoot {
                                                 "header-inspector-toggle",
                                             )
                                             .xsmall()
+                                            .accessibility_label(if self.inspector_open {
+                                                "Hide inspector"
+                                            } else {
+                                                "Show inspector"
+                                            })
                                             .tooltip(if self.inspector_open {
                                                 "Hide inspector"
                                             } else {
