@@ -118,9 +118,9 @@ jobs:
           New-Item -ItemType Directory -Path "stage/$env:PACKAGE/third_party" -Force | Out-Null
           Copy-Item third_party/*LICENSE*, third_party/xattr/LICENSE-* "stage/$env:PACKAGE/third_party/"
           Compress-Archive -Path "stage/$env:PACKAGE" -DestinationPath "dist/$env:PACKAGE.zip" -Force
-          if (Test-Path "packaging/windows/screenshots/screenshots-manifest.json") {
-            Write-Host "Using pre-captured Windows 11 Store screenshots from packaging/windows/screenshots/"
-            Copy-Item "packaging/windows/screenshots/*" "store-submission/screenshots/" -Force
+          if (Test-Path "media/microsoft-store/windows/screenshots-manifest.json") {
+            Write-Host "Using pre-captured Windows 11 Store screenshots from media/microsoft-store/windows/"
+            Copy-Item "media/microsoft-store/windows/*" "store-submission/screenshots/" -Force
           } else {
             .\packaging\windows\capture-store-screenshots.ps1 -ExePath $exePath -OutputDir "store-submission/screenshots"
           }

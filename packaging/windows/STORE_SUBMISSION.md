@@ -51,9 +51,9 @@ cargo build --locked --release --target x86_64-pc-windows-msvc --bin motaa-deskt
 | `05-profiles.png` | Saved birth profiles with backup and import |
 | `06-advanced-tools.png` | Advanced astrological and astronomical tools directory |
 
-Pre-generated Windows-chrome Store screenshots (`2880×1800` PNG) are also saved locally in `packaging/windows/screenshots/`.
+Pre-generated Windows-chrome Store screenshots (`2880×1800` PNG) are also saved locally in `media/microsoft-store/windows/`.
 
-> **Policy 10.1.1.3 Compliance**: Never upload macOS screenshots from `docs/screenshots/` to Microsoft Partner Center. Always upload the Windows-captured screenshots from the `windows-store-submission` CI/CD artifact.
+> **Policy 10.1.1.3 Compliance**: Never upload macOS screenshots from `media/raw/macos/` to Microsoft Partner Center. Always upload the Windows-captured screenshots from the `windows-store-submission` CI/CD artifact.
 
 ### Short Description
 > Offline-first Myanmar astrology workspace with traditional square and circular charts, birth profile management, OpenStreetMap location picker, and IANA timezone selector.

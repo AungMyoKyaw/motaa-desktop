@@ -6,7 +6,7 @@
 
 MOTAA Desktop is an offline-first Myanmar astrology workspace built with Rust and GPUI. It casts natal and transit charts, manages saved birth profiles, and implements traditional Burmese chart geometry alongside astronomical calculation tools.
 
-![MOTAA Desktop Rasi Chart](docs/screenshots/01-rasi-chart.png)
+![MOTAA Desktop Rasi Chart](media/raw/macos/01-rasi-chart.png)
 
 ## Origin & Credits
 
@@ -18,7 +18,7 @@ Special thanks to:
 - **Numan MOTAA**: [https://web.facebook.com/numan.motaa](https://web.facebook.com/numan.motaa)
 - **AstrologerKoPaKhan**: [https://web.facebook.com/AstrologerKoPaKhan](https://web.facebook.com/AstrologerKoPaKhan)
 
-![MOTAA Desktop About & Credits](docs/screenshots/07-about.png)
+![MOTAA Desktop About & Credits](media/raw/macos/07-about.png)
 
 ## Workspaces & Features
 
@@ -30,7 +30,7 @@ Special thanks to:
 - **About (`Cmd+6`)**: Credits & origin page acknowledging the original MOTAA Myanmar Android app, Numan MOTAA, and AstrologerKoPaKhan with quick-open and copyable links.
 - **Quick Jump (`Cmd+K`)**: Keyboard-driven command palette across all modes, tools, profiles, and actions.
 
-![MOTAA Desktop Profiles](docs/screenshots/05-profiles.png)
+![MOTAA Desktop Profiles](media/raw/macos/05-profiles.png)
 
 ## Download
 

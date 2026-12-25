@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "repo": "motaa-desktop",
+  "counts": {
+    "raw": 7,
+    "app-store": 0,
+    "microsoft-store": 6,
+    "play-store": 0,
+    "previews": 0,
+    "masters": 0
+  },
+  "preflight_summary": {
+    "total_assets": 13,
+    "assets_with_issues": 0
+  },
+  "assets": [
+    {
+      "path": "microsoft-store/windows/01-rasi-chart.png",
+      "category": "microsoft-store",
+      "device": "windows",
+      "slot": "01",
+      "bytes": 437138,
+      "mtime": "2026-11-27T18:05:11.949090+00:00",
+      "sha256": "63810aad79a56c9e3ad59376413324caebe6332322bca66f82b201737a1288a4",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": false,
+      "color_type": "RGB-24bit-opaque",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "microsoft-store/windows/02-tricakka-chart.png",
+      "category": "microsoft-store",
+      "device": "windows",
+      "slot": "02",
+      "bytes": 267419,
+      "mtime": "2026-11-27T18:05:13.620883+00:00",
+      "sha256": "c011cbab61d4440df904e878208f556dec0ea8deaf1b221f4a09f21031e4cd60",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": false,
+      "color_type": "RGB-24bit-opaque",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "microsoft-store/windows/03-dasha-periods.png",
+      "category": "microsoft-store",
+      "device": "windows",
+      "slot": "03",
+      "bytes": 350161,
+      "mtime": "2026-11-27T18:05:15.312538+00:00",
+      "sha256": "2b8bf536e47898ccfffba7a74d2a95ab0cbeb7105848c783bf3dda0c2c36b339",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": false,
+      "color_type": "RGB-24bit-opaque",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "microsoft-store/windows/04-time-analysis.png",
+      "category": "microsoft-store",
+      "device": "windows",
+      "slot": "04",
+      "bytes": 346200,
+      "mtime": "2026-11-27T18:05:16.971279+00:00",
+      "sha256": "c100b24d6ae07bbd5ebda1f02bdb163f3516d348368202f43134630e29012444",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": false,
+      "color_type": "RGB-24bit-opaque",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "microsoft-store/windows/05-profiles.png",
+      "category": "microsoft-store",
+      "device": "windows",
+      "slot": "05",
+      "bytes": 183858,
+      "mtime": "2026-11-27T18:05:18.575003+00:00",
+      "sha256": "4f0e36cea510bc03b517b36f3b34eec10ef8e92c7d2d4cc283f68c3ac01db5f4",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": false,
+      "color_type": "RGB-24bit-opaque",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "microsoft-store/windows/06-advanced-tools.png",
+      "category": "microsoft-store",
+      "device": "windows",
+      "slot": "06",
+      "bytes": 371228,
+      "mtime": "2026-11-27T18:05:20.205621+00:00",
+      "sha256": "dac7b40315d6c6db66da0eb92037ec4eebe407b8d13c68c91ed9ff306f4c240a",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": false,
+      "color_type": "RGB-24bit-opaque",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "raw/macos/01-rasi-chart.png",
+      "category": "raw",
+      "device": "macos",
+      "slot": "01",
+      "bytes": 578911,
+      "mtime": "2026-11-27T17:57:46.830827+00:00",
+      "sha256": "38bb3ce4bc6cae9d2121a3bc7c49ec297200746c8266e6ef38481bb9a3c0a349",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": true,
+      "color_type": "RGBA-32bit",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "raw/macos/02-tricakka-chart.png",
+      "category": "raw",
+      "device": "macos",
+      "slot": "02",
+      "bytes": 392922,
+      "mtime": "2026-11-27T17:57:48.332968+00:00",
+      "sha256": "73f22acefc7745807be5a23dac02213129270232a47f4b9f13503e338ad42de8",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": true,
+      "color_type": "RGBA-32bit",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "raw/macos/03-dasha-periods.png",
+      "category": "raw",
+      "device": "macos",
+      "slot": "03",
+      "bytes": 470059,
+      "mtime": "2026-11-27T17:57:49.778906+00:00",
+      "sha256": "506cbaeb63228bf5a91200e293ccb48fafb333f1cc7937e9c3f82944024f6616",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": true,
+      "color_type": "RGBA-32bit",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "raw/macos/04-time-analysis.png",
+      "category": "raw",
+      "device": "macos",
+      "slot": "04",
+      "bytes": 471240,
+      "mtime": "2026-11-27T17:57:51.262263+00:00",
+      "sha256": "50c1e30f6f3ff5eb73c5638829667cfbc5cf03fcefd49d076a49f5930a0c44e7",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": true,
+      "color_type": "RGBA-32bit",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "raw/macos/05-profiles.png",
+      "category": "raw",
+      "device": "macos",
+      "slot": "05",
+      "bytes": 288598,
+      "mtime": "2026-11-27T17:57:52.751054+00:00",
+      "sha256": "50d94791305b58fb4a6387a666a8dacdfc0d57bedab7b8e499b8473601b98381",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": true,
+      "color_type": "RGBA-32bit",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "raw/macos/06-advanced-tools.png",
+      "category": "raw",
+      "device": "macos",
+      "slot": "06",
+      "bytes": 516407,
+      "mtime": "2026-11-27T17:57:54.221038+00:00",
+      "sha256": "f89b13a31cfcd9233682b4da2eca49fcc04aad2cd7d3feb7d9e0c186d6709d23",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": true,
+      "color_type": "RGBA-32bit",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    },
+    {
+      "path": "raw/macos/07-about.png",
+      "category": "raw",
+      "device": "macos",
+      "slot": "07",
+      "bytes": 543688,
+      "mtime": "2026-11-27T17:57:55.704521+00:00",
+      "sha256": "89e7016e20b26d2acd6823ae6d4f8aec60cf0507d3f0c6c97e7ab24845b48b09",
+      "width": 2880,
+      "height": 1800,
+      "has_alpha": true,
+      "color_type": "RGBA-32bit",
+      "preflight": {
+        "ok": true,
+        "issues": []
+      }
+    }
+  ]
+}
